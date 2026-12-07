@@ -4,3 +4,7 @@ export enum Role {
   HR_MANAGER = 'HR_MANAGER',
   ADMIN = 'ADMIN',
 }
+
+export function isRole(value: string): value is Role {
+  return (Object.values(Role) as string[]).includes(value);
+}

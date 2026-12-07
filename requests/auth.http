@@ -1,0 +1,67 @@
+@baseUrl = http://localhost:3000
+
+### 1. Đăng ký (gửi lần 2 sẽ báo trùng email)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{ "firstName": "Lan", "lastName": "Vũ", "email": "lan@hrm.local", "password": "matkhau123" }
+
+### 2. Đăng ký có nhồi role (bị từ chối)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{ "firstName": "X", "lastName": "Y", "email": "x@hrm.local", "password": "matkhau123", "role": "ADMIN" }
+
+### 3. Đăng nhập USER
+# @name loginUser
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "user@hrm.local", "password": "Password@123" }
+
+### 4. Không có token (401)
+GET {{baseUrl}}/health/me
+
+### 5. Có token (200)
+GET {{baseUrl}}/health/me
+Authorization: Bearer {{loginUser.response.body.$.data.access_token}}
+
+### 6. USER vào route của HR (403)
+GET {{baseUrl}}/health/hr-only
+Authorization: Bearer {{loginUser.response.body.$.data.access_token}}
+
+### 7. Đăng nhập HR_MANAGER
+# @name loginHr
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "hr@hrm.local", "password": "Password@123" }
+
+### 8. HR vào route của HR (200)
+GET {{baseUrl}}/health/hr-only
+Authorization: Bearer {{loginHr.response.body.$.data.access_token}}
+
+### 9. Đăng nhập ADMIN
+# @name loginAdmin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "admin@hrm.local", "password": "Password@123" }
+
+### 10. ADMIN vào route chỉ dành cho HR_MANAGER (403)
+GET {{baseUrl}}/health/hr-strict
+Authorization: Bearer {{loginAdmin.response.body.$.data.access_token}}
+
+### 11. Làm mới token (gửi lần 2 sẽ báo 401 vì token cũ đã bị thu hồi)
+# @name refreshUser
+POST {{baseUrl}}/auth/refresh
+Content-Type: application/json
+
+{ "refresh_token": "{{loginUser.response.body.$.data.refresh_token}}" }
+
+### 12. Đăng xuất bằng refresh token mới
+POST {{baseUrl}}/auth/logout
+Content-Type: application/json
+Authorization: Bearer {{refreshUser.response.body.$.data.access_token}}
+
+{ "refresh_token": "{{refreshUser.response.body.$.data.refresh_token}}" }
