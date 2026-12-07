@@ -1,0 +1,27 @@
+### 1. Thành công
+GET http://localhost:3000/health
+
+### 2. Body hợp lệ
+POST http://localhost:3000/health/echo
+Content-Type: application/json
+
+{ "name": "An", "age": 20 }
+
+### 3. Body sai, thêm trường lạ
+POST http://localhost:3000/health/echo
+Content-Type: application/json
+
+{ "name": "", "age": 200, "role": "ADMIN" }
+
+### 4. Route không tồn tại
+GET http://localhost:3000/khong-co
+
+### 5. Lỗi hệ thống
+GET http://localhost:3000/health/crash
+
+### 6. Lỗi trùng dữ liệu của Prisma
+GET http://localhost:3000/health/duplicate
+
+### 7. Domain lạ
+GET http://localhost:3000/health
+Origin: http://evil.com
