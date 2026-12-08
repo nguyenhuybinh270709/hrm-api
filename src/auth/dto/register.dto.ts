@@ -6,10 +6,7 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
-
-function normalizeEmail({ value }: { value: unknown }): unknown {
-  return typeof value === 'string' ? value.trim().toLowerCase() : value;
-}
+import { normalizeEmail } from '../../common/transformers/normalize-email.transformer';
 
 export class RegisterDto {
   @IsString()

@@ -9,6 +9,7 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { createHash, randomBytes } from 'node:crypto';
+import { SALT_ROUNDS } from '../common/constants/security.constant';
 import { Role, isRole } from '../common/enums/role.enum';
 import { AuthenticatedUser } from '../common/interfaces/authenticated-user.interface';
 import { EnvironmentVariables } from '../config/env.validation';
@@ -16,7 +17,6 @@ import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { RegisterDto } from './dto/register.dto';
 
-const SALT_ROUNDS = 10;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const INVALID_REFRESH_TOKEN = 'Refresh token không hợp lệ hoặc đã hết hạn';
 
