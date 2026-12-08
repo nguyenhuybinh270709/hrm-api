@@ -1,0 +1,196 @@
+@baseUrl = http://localhost:3000
+
+### BƯỚC 1.1 | Đăng nhập USER (user@hrm.local) → 200, lấy access_token
+# @name loginUser
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "user@hrm.local", "password": "Password@123" }
+
+### BƯỚC 1.2 | Đăng nhập MANAGER (manager@hrm.local, là quản lý trực tiếp của USER) → 200
+# @name loginManager
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "manager@hrm.local", "password": "Password@123" }
+
+### BƯỚC 1.3 | Đăng nhập HR_MANAGER (hr@hrm.local) → 200
+# @name loginHr
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "hr@hrm.local", "password": "Password@123" }
+
+### BƯỚC 1.4 | Đăng nhập ADMIN (admin@hrm.local, không có quản lý) → 200
+# @name loginAdmin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "admin@hrm.local", "password": "Password@123" }
+
+### BƯỚC 1.5 | Gom 4 token vào biến
+@userToken = {{loginUser.response.body.$.data.access_token}}
+@managerToken = {{loginManager.response.body.$.data.access_token}}
+@hrToken = {{loginHr.response.body.$.data.access_token}}
+@adminToken = {{loginAdmin.response.body.$.data.access_token}}
+
+### BƯỚC 2.1 | USER nộp đơn nghỉ 01–03/03/2027 → 201, status PENDING, employee = Uyên Phạm
+# @name createLeave
+POST {{baseUrl}}/leave-requests
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "startDate": "2027-03-01",
+  "endDate": "2027-03-03",
+  "type": "VACATION",
+  "reason": "Nghỉ phép năm"
+}
+
+### BƯỚC 2.2 | Lưu id đơn vừa tạo vào biến leaveId
+@leaveId = {{createLeave.response.body.$.data.id}}
+
+### BƯỚC 2.3 | Nộp đơn trùng ngày với đơn 2.1 (03/03 nằm trong 01–03/03) → 409 "Khoảng ngày nghỉ bị trùng…"
+POST {{baseUrl}}/leave-requests
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{ "startDate": "2027-03-03", "endDate": "2027-03-05", "type": "SICK" }
+
+### BƯỚC 2.4 | Ngày kết thúc trước ngày bắt đầu → 400 "Ngày kết thúc không được trước ngày bắt đầu"
+POST {{baseUrl}}/leave-requests
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{ "startDate": "2027-03-10", "endDate": "2027-03-08", "type": "SICK" }
+
+### BƯỚC 2.5 | Gửi thừa field status/employeeId (thử gian lận) → 400 "property employeeId should not exist"
+POST {{baseUrl}}/leave-requests
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "startDate": "2027-03-20",
+  "endDate": "2027-03-21",
+  "type": "SICK",
+  "employeeId": 1,
+  "status": "APPROVED_BY_HR"
+}
+
+### BƯỚC 2.6 | Không gửi token → 401 "Token không hợp lệ hoặc đã hết hạn…"
+POST {{baseUrl}}/leave-requests
+Content-Type: application/json
+
+{ "startDate": "2027-03-20", "endDate": "2027-03-21", "type": "SICK" }
+
+### BƯỚC 3.1 | USER xem danh sách → 200, chỉ thấy đơn của chính mình
+GET {{baseUrl}}/leave-requests?page=1&limit=10
+Authorization: Bearer {{userToken}}
+
+### BƯỚC 3.2 | MANAGER xem đơn đang chờ → 200, thấy đơn của USER (cấp dưới trực tiếp)
+GET {{baseUrl}}/leave-requests?status=PENDING
+Authorization: Bearer {{managerToken}}
+
+### BƯỚC 3.3 | HR xem toàn bộ đơn → 200, thấy tất cả đơn của mọi người
+GET {{baseUrl}}/leave-requests
+Authorization: Bearer {{hrToken}}
+
+### BƯỚC 3.4 | Lọc status sai → 400 "status phải là một trong: PENDING, APPROVED_BY_MANAGER, …"
+GET {{baseUrl}}/leave-requests?status=XYZ
+Authorization: Bearer {{hrToken}}
+
+### BƯỚC 4.1 | HR duyệt cấp 2 khi đơn chưa qua quản lý → 409 "Đơn cần được quản lý trực tiếp duyệt trước khi HR duyệt"
+PATCH {{baseUrl}}/leave-requests/{{leaveId}}/approve-hr
+Authorization: Bearer {{hrToken}}
+
+### BƯỚC 4.2 | HR gọi endpoint của quản lý → 403 "Bạn không có quyền thực hiện thao tác này" (chặn bởi RolesGuard)
+PATCH {{baseUrl}}/leave-requests/{{leaveId}}/approve-manager
+Authorization: Bearer {{hrToken}}
+
+### BƯỚC 4.3 | MANAGER trực tiếp duyệt cấp 1 → 200, status APPROVED_BY_MANAGER, approvedByManager = Minh
+PATCH {{baseUrl}}/leave-requests/{{leaveId}}/approve-manager
+Authorization: Bearer {{managerToken}}
+
+### BƯỚC 4.4 | MANAGER duyệt lần 2 cùng đơn → 409 "Đơn nghỉ phép không còn ở trạng thái có thể xử lý"
+PATCH {{baseUrl}}/leave-requests/{{leaveId}}/approve-manager
+Authorization: Bearer {{managerToken}}
+
+### BƯỚC 4.5 | MANAGER gọi endpoint của HR → 403 (sai role)
+PATCH {{baseUrl}}/leave-requests/{{leaveId}}/approve-hr
+Authorization: Bearer {{managerToken}}
+
+### BƯỚC 4.6 | HR duyệt cấp 2 → 200, status APPROVED_BY_HR, có cả approvedByManager và approvedByHr
+PATCH {{baseUrl}}/leave-requests/{{leaveId}}/approve-hr
+Authorization: Bearer {{hrToken}}
+
+### BƯỚC 4.7 | Từ chối đơn đã duyệt xong → 409 (đơn APPROVED_BY_HR không thể từ chối)
+PATCH {{baseUrl}}/leave-requests/{{leaveId}}/reject
+Authorization: Bearer {{managerToken}}
+
+### BƯỚC 4.8 | ID không tồn tại → 404 "Không tìm thấy đơn nghỉ phép có ID được yêu cầu"
+PATCH {{baseUrl}}/leave-requests/999999/approve-manager
+Authorization: Bearer {{managerToken}}
+
+### BƯỚC 4.9 | ID không phải số → 400 "ID không hợp lệ"
+PATCH {{baseUrl}}/leave-requests/abc/approve-manager
+Authorization: Bearer {{managerToken}}
+
+### BƯỚC 5.1 | USER nộp đơn thứ 2 (10–11/05/2027) để thử từ chối → 201, PENDING
+# @name createLeaveToReject
+POST {{baseUrl}}/leave-requests
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{ "startDate": "2027-05-10", "endDate": "2027-05-11", "type": "CASUAL" }
+
+### BƯỚC 5.2 | Lưu id đơn thứ 2 vào biến
+@rejectId = {{createLeaveToReject.response.body.$.data.id}}
+
+### BƯỚC 5.3 | USER tự từ chối đơn của mình → 403 (USER không có quyền reject)
+PATCH {{baseUrl}}/leave-requests/{{rejectId}}/reject
+Authorization: Bearer {{userToken}}
+
+### BƯỚC 5.4 | MANAGER trực tiếp từ chối → 200, status REJECTED
+PATCH {{baseUrl}}/leave-requests/{{rejectId}}/reject
+Authorization: Bearer {{managerToken}}
+
+### BƯỚC 5.5 | Nộp lại đúng ngày của đơn vừa bị từ chối → 201 (đơn REJECTED không tính là trùng)
+POST {{baseUrl}}/leave-requests
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{ "startDate": "2027-05-10", "endDate": "2027-05-11", "type": "CASUAL" }
+
+### BƯỚC 6.1 | ADMIN (không có quản lý) nộp đơn → 201, PENDING
+# @name createAdminLeave
+POST {{baseUrl}}/leave-requests
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "startDate": "2027-04-05", "endDate": "2027-04-06", "type": "VACATION" }
+
+### BƯỚC 6.2 | Lưu id đơn của ADMIN vào biến
+@adminLeaveId = {{createAdminLeave.response.body.$.data.id}}
+
+### BƯỚC 6.3 | MANAGER duyệt đơn của ADMIN → 403 "Bạn không phải quản lý trực tiếp của nhân viên này"
+PATCH {{baseUrl}}/leave-requests/{{adminLeaveId}}/approve-manager
+Authorization: Bearer {{managerToken}}
+
+### BƯỚC 6.4 | HR duyệt thẳng đơn của ADMIN (không có quản lý nên bỏ qua cấp 1) → 200, APPROVED_BY_HR, approvedByManager = null
+PATCH {{baseUrl}}/leave-requests/{{adminLeaveId}}/approve-hr
+Authorization: Bearer {{hrToken}}
+
+### BƯỚC 6.5 | HR nộp đơn của chính mình → 201, PENDING
+# @name createHrLeave
+POST {{baseUrl}}/leave-requests
+Authorization: Bearer {{hrToken}}
+Content-Type: application/json
+
+{ "startDate": "2027-06-01", "endDate": "2027-06-02", "type": "SICK" }
+
+### BƯỚC 6.6 | Lưu id đơn của HR vào biến
+@hrLeaveId = {{createHrLeave.response.body.$.data.id}}
+
+### BƯỚC 6.7 | HR tự duyệt đơn của mình → 403 "Bạn không thể tự duyệt đơn nghỉ phép của chính mình"
+PATCH {{baseUrl}}/leave-requests/{{hrLeaveId}}/approve-hr
+Authorization: Bearer {{hrToken}}
