@@ -15,7 +15,10 @@ import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import { TransformResponseInterceptor } from './common/interceptors/transform-response.interceptor';
 import { LoggerMiddleware } from './common/middleware/logger.middleware';
 import { validateEnv } from './config/env.validation';
+import { DepartmentsModule } from './departments/departments.module';
+import { EmployeesModule } from './employees/employees.module';
 import { HealthModule } from './health/health.module';
+import { JobTitlesModule } from './job-titles/job-titles.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
@@ -26,6 +29,9 @@ import { PrismaModule } from './prisma/prisma.module';
     }),
     PrismaModule,
     AuthModule,
+    EmployeesModule,
+    DepartmentsModule,
+    JobTitlesModule,
     HealthModule,
   ],
   providers: [

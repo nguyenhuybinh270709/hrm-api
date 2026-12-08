@@ -1,0 +1,102 @@
+@baseUrl = http://localhost:3000
+
+### Đăng nhập HR_MANAGER
+# @name loginHr
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "hr@hrm.local", "password": "Password@123" }
+
+### Đăng nhập USER
+# @name loginUser
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "user@hrm.local", "password": "Password@123" }
+
+### 1. USER xem profile của chính mình
+GET {{baseUrl}}/profile
+Authorization: Bearer {{loginUser.response.body.$.data.access_token}}
+
+### 2. USER xem danh sách nhân sự (403)
+GET {{baseUrl}}/employees
+Authorization: Bearer {{loginUser.response.body.$.data.access_token}}
+
+### 3. HR xem danh sách, trang 1, 2 người
+GET {{baseUrl}}/employees?page=1&limit=2
+Authorization: Bearer {{loginHr.response.body.$.data.access_token}}
+
+### 4. Tìm theo tên (không phân biệt hoa thường)
+GET {{baseUrl}}/employees?search=nguyễn an
+Authorization: Bearer {{loginHr.response.body.$.data.access_token}}
+
+### 5. Lọc theo phòng ban
+GET {{baseUrl}}/employees?departmentId=1
+Authorization: Bearer {{loginHr.response.body.$.data.access_token}}
+
+### 6. Tham số sai (400)
+GET {{baseUrl}}/employees?page=0&limit=1000
+Authorization: Bearer {{loginHr.response.body.$.data.access_token}}
+
+### 7. Tạo MANAGER (gửi lần 2 sẽ báo trùng email)
+# @name createManager
+POST {{baseUrl}}/employees
+Content-Type: application/json
+Authorization: Bearer {{loginHr.response.body.$.data.access_token}}
+
+{
+  "firstName": "Bình",
+  "lastName": "Đỗ",
+  "email": "binh@hrm.local",
+  "password": "matkhau123",
+  "role": "MANAGER",
+  "departmentId": 1,
+  "jobTitleId": 1,
+  "baseSalary": 3200.5
+}
+
+### 8. Tạo nhân viên dưới quyền MANAGER vừa tạo
+# @name createEmployee
+POST {{baseUrl}}/employees
+Content-Type: application/json
+Authorization: Bearer {{loginHr.response.body.$.data.access_token}}
+
+{
+  "firstName": "Châu",
+  "lastName": "Lý",
+  "email": "chau@hrm.local",
+  "password": "matkhau123",
+  "managerId": {{createManager.response.body.$.data.id}}
+}
+
+### 9. HR tạo ADMIN (403)
+POST {{baseUrl}}/employees
+Content-Type: application/json
+Authorization: Bearer {{loginHr.response.body.$.data.access_token}}
+
+{ "firstName": "X", "lastName": "Y", "email": "x@hrm.local", "password": "matkhau123", "role": "ADMIN" }
+
+### 10. Nhồi trường lạ (400)
+POST {{baseUrl}}/employees
+Content-Type: application/json
+Authorization: Bearer {{loginHr.response.body.$.data.access_token}}
+
+{ "firstName": "X", "lastName": "Y", "email": "x@hrm.local", "password": "matkhau123", "isAdmin": true }
+
+### 11. Cập nhật lương và tên
+PATCH {{baseUrl}}/employees/{{createEmployee.response.body.$.data.id}}
+Content-Type: application/json
+Authorization: Bearer {{loginHr.response.body.$.data.access_token}}
+
+{ "lastName": "Lý Thị", "baseSalary": 2500 }
+
+### 12. Sa thải (đổi trạng thái, không xóa dòng)
+DELETE {{baseUrl}}/employees/{{createEmployee.response.body.$.data.id}}
+Authorization: Bearer {{loginHr.response.body.$.data.access_token}}
+
+### 13. Không tồn tại (404)
+PATCH {{baseUrl}}/employees/9999
+Content-Type: application/json
+Authorization: Bearer {{loginHr.response.body.$.data.access_token}}
+
+{ "lastName": "X" }
