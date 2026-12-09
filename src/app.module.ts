@@ -14,6 +14,8 @@ import { DepartmentsModule } from './departments/departments.module';
 import { EmployeesModule } from './employees/employees.module';
 import { JobTitlesModule } from './job-titles/job-titles.module';
 import { LeaveRequestsModule } from './leave-requests/leave-requests.module';
+import { PayrollsModule } from './payrolls/payrolls.module';
+import { AuditLogsModule } from './audit-logs/audit-logs.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import { TransformResponseInterceptor } from './common/interceptors/transform-response.interceptor';
@@ -34,6 +36,8 @@ import { PrismaModule } from './prisma/prisma.module';
     DepartmentsModule,
     JobTitlesModule,
     LeaveRequestsModule,
+    PayrollsModule,
+    AuditLogsModule,
     HealthModule,
   ],
   providers: [

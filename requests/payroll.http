@@ -1,0 +1,214 @@
+@baseUrl = http://localhost:3000
+
+### BƯỚC 1.1 | Đăng nhập USER → 200
+# @name loginUser
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "user@hrm.local", "password": "Password@123" }
+
+### BƯỚC 1.2 | Đăng nhập MANAGER → 200
+# @name loginManager
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "manager@hrm.local", "password": "Password@123" }
+
+### BƯỚC 1.3 | Đăng nhập HR_MANAGER → 200
+# @name loginHr
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "hr@hrm.local", "password": "Password@123" }
+
+### BƯỚC 1.4 | Đăng nhập ADMIN → 200
+# @name loginAdmin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "admin@hrm.local", "password": "Password@123" }
+
+### BƯỚC 1.5 | Gom token vào biến
+@userToken = {{loginUser.response.body.$.data.access_token}}
+@managerToken = {{loginManager.response.body.$.data.access_token}}
+@hrToken = {{loginHr.response.body.$.data.access_token}}
+@adminToken = {{loginAdmin.response.body.$.data.access_token}}
+
+### BƯỚC 2.1 | USER nộp đơn nghỉ 21–23/12/2026 (3 ngày làm việc) → 201, PENDING
+# @name leaveApproved
+POST {{baseUrl}}/leave-requests
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{ "startDate": "2026-12-21", "endDate": "2026-12-23", "type": "VACATION" }
+
+### BƯỚC 2.2 | Lưu id đơn vừa tạo
+@leaveApprovedId = {{leaveApproved.response.body.$.data.id}}
+
+### BƯỚC 2.3 | MANAGER duyệt cấp 1 → 200, APPROVED_BY_MANAGER
+PATCH {{baseUrl}}/leave-requests/{{leaveApprovedId}}/approve-manager
+Authorization: Bearer {{managerToken}}
+
+### BƯỚC 2.4 | HR duyệt cấp 2 → 200, APPROVED_BY_HR (3 ngày, vượt hạn mức 2 ngày → bị trừ 1 ngày)
+PATCH {{baseUrl}}/leave-requests/{{leaveApprovedId}}/approve-hr
+Authorization: Bearer {{hrToken}}
+
+### BƯỚC 2.5 | USER nộp thêm đơn 28–29/12/2026 và để PENDING (2 ngày chưa duyệt → bị trừ 2 ngày) → 201
+POST {{baseUrl}}/leave-requests
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{ "startDate": "2026-12-28", "endDate": "2026-12-29", "type": "CASUAL" }
+
+### BƯỚC 3.1 | USER chạy tính lương → 403 "Bạn không có quyền thực hiện thao tác này"
+POST {{baseUrl}}/payrolls/process
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{ "payPeriodStart": "2026-12-01", "payPeriodEnd": "2026-12-31" }
+
+### BƯỚC 3.2 | ADMIN chạy tính lương → 403 (chỉ HR_MANAGER)
+POST {{baseUrl}}/payrolls/process
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "payPeriodStart": "2026-12-01", "payPeriodEnd": "2026-12-31" }
+
+### BƯỚC 3.3 | Kỳ lương kết thúc trước ngày bắt đầu → 400 "Ngày kết thúc kỳ lương không được trước ngày bắt đầu"
+POST {{baseUrl}}/payrolls/process
+Authorization: Bearer {{hrToken}}
+Content-Type: application/json
+
+{ "payPeriodStart": "2026-12-31", "payPeriodEnd": "2026-12-01" }
+
+### BƯỚC 3.4 | Sai định dạng ngày → 400 "payPeriodStart phải là ngày hợp lệ theo định dạng YYYY-MM-DD"
+POST {{baseUrl}}/payrolls/process
+Authorization: Bearer {{hrToken}}
+Content-Type: application/json
+
+{ "payPeriodStart": "01/12/2026", "payPeriodEnd": "2026-12-31" }
+
+### BƯỚC 3.5 | HR chạy tính lương tháng 12/2026 → 201, created 4; phiếu của Uyên: deductions 272.73, totalSalary 1727.27; 3 người còn lại deductions 0
+POST {{baseUrl}}/payrolls/process
+Authorization: Bearer {{hrToken}}
+Content-Type: application/json
+
+{ "payPeriodStart": "2026-12-01", "payPeriodEnd": "2026-12-31" }
+
+### BƯỚC 3.6 | Chạy lại đúng kỳ đó → 201, created 0, skippedExisting 4 (không tạo trùng)
+POST {{baseUrl}}/payrolls/process
+Authorization: Bearer {{hrToken}}
+Content-Type: application/json
+
+{ "payPeriodStart": "2026-12-01", "payPeriodEnd": "2026-12-31" }
+
+### BƯỚC 3.7 | Kỳ chồng lên kỳ cũ (15/12–15/01) → 201, created 0, skippedExisting 4 (chặn trả lương 2 lần)
+POST {{baseUrl}}/payrolls/process
+Authorization: Bearer {{hrToken}}
+Content-Type: application/json
+
+{ "payPeriodStart": "2026-12-15", "payPeriodEnd": "2027-01-15" }
+
+### BƯỚC 4.1 | USER xem danh sách → 200, total 1 (chỉ phiếu của mình)
+# @name listMine
+GET {{baseUrl}}/payrolls
+Authorization: Bearer {{userToken}}
+
+### BƯỚC 4.2 | Lưu id phiếu của USER
+@myPayrollId = {{listMine.response.body.$.data.items[0].id}}
+
+### BƯỚC 4.3 | MANAGER xem danh sách → 200, total 1 (MANAGER cũng chỉ thấy phiếu của chính mình)
+# @name listManager
+GET {{baseUrl}}/payrolls
+Authorization: Bearer {{managerToken}}
+
+### BƯỚC 4.4 | Lưu id phiếu của MANAGER
+@managerPayrollId = {{listManager.response.body.$.data.items[0].id}}
+
+### BƯỚC 4.5 | HR xem danh sách → 200, total 4 (toàn công ty)
+GET {{baseUrl}}/payrolls
+Authorization: Bearer {{hrToken}}
+
+### BƯỚC 4.6 | ADMIN xem danh sách → 200, total 4
+GET {{baseUrl}}/payrolls
+Authorization: Bearer {{adminToken}}
+
+### BƯỚC 4.7 | USER xem chi tiết phiếu của mình → 200
+GET {{baseUrl}}/payrolls/{{myPayrollId}}
+Authorization: Bearer {{userToken}}
+
+### BƯỚC 4.8 | USER xem phiếu của người khác → 403 "Bạn chỉ được xem phiếu lương của chính mình"
+GET {{baseUrl}}/payrolls/{{managerPayrollId}}
+Authorization: Bearer {{userToken}}
+
+### BƯỚC 4.9 | HR xem phiếu của USER → 200
+GET {{baseUrl}}/payrolls/{{myPayrollId}}
+Authorization: Bearer {{hrToken}}
+
+### BƯỚC 4.10 | ADMIN xem phiếu của MANAGER → 200
+GET {{baseUrl}}/payrolls/{{managerPayrollId}}
+Authorization: Bearer {{adminToken}}
+
+### BƯỚC 4.11 | USER cố lọc employeeId=3 → 200 nhưng vẫn chỉ thấy phiếu của mình (total 1)
+GET {{baseUrl}}/payrolls?employeeId=3
+Authorization: Bearer {{userToken}}
+
+### BƯỚC 4.12 | ID không tồn tại → 404 "Không tìm thấy phiếu lương có ID được yêu cầu"
+GET {{baseUrl}}/payrolls/999999
+Authorization: Bearer {{hrToken}}
+
+### BƯỚC 4.13 | status sai → 400 "status phải là một trong: PENDING, PAID"
+GET {{baseUrl}}/payrolls?status=XYZ
+Authorization: Bearer {{hrToken}}
+
+### BƯỚC 5.1 | USER đánh dấu đã trả → 403
+PATCH {{baseUrl}}/payrolls/{{myPayrollId}}/pay
+Authorization: Bearer {{userToken}}
+
+### BƯỚC 5.2 | ADMIN đánh dấu đã trả → 403 (chỉ HR_MANAGER)
+PATCH {{baseUrl}}/payrolls/{{myPayrollId}}/pay
+Authorization: Bearer {{adminToken}}
+
+### BƯỚC 5.3 | HR đánh dấu đã trả → 200, status PAID
+PATCH {{baseUrl}}/payrolls/{{myPayrollId}}/pay
+Authorization: Bearer {{hrToken}}
+
+### BƯỚC 5.4 | HR đánh dấu lần 2 → 409 "Phiếu lương này đã được thanh toán"
+PATCH {{baseUrl}}/payrolls/{{myPayrollId}}/pay
+Authorization: Bearer {{hrToken}}
+
+### BƯỚC 5.5 | ID không tồn tại → 404
+PATCH {{baseUrl}}/payrolls/999999/pay
+Authorization: Bearer {{hrToken}}
+
+### BƯỚC 6.1 | USER xem audit log → 403
+GET {{baseUrl}}/audit-logs
+Authorization: Bearer {{userToken}}
+
+### BƯỚC 6.2 | MANAGER xem audit log → 403
+GET {{baseUrl}}/audit-logs
+Authorization: Bearer {{managerToken}}
+
+### BƯỚC 6.3 | HR xem audit log → 403 (chỉ ADMIN)
+GET {{baseUrl}}/audit-logs
+Authorization: Bearer {{hrToken}}
+
+### BƯỚC 6.4 | ADMIN xem toàn bộ audit log → 200, mới nhất trước, id là chuỗi
+GET {{baseUrl}}/audit-logs
+Authorization: Bearer {{adminToken}}
+
+### BƯỚC 6.5 | ADMIN lọc thay đổi của bảng payrolls, hành động INSERT → 200, 4 dòng, actorId = id của HR, newValue có total_salary
+GET {{baseUrl}}/audit-logs?tableName=payrolls&action=INSERT
+Authorization: Bearer {{adminToken}}
+
+### BƯỚC 6.6 | Lọc UPDATE trên payrolls → 200, 1 dòng, oldValue.status = PENDING, newValue.status = PAID, có ipAddress
+GET {{baseUrl}}/audit-logs?tableName=payrolls&action=UPDATE
+Authorization: Bearer {{adminToken}}
+
+### BƯỚC 6.7 | Lọc bảng employees → 200; trong oldValue/newValue không có trường password
+GET {{baseUrl}}/audit-logs?tableName=employees
+Authorization: Bearer {{adminToken}}
+
+### BƯỚC 6.8 | tableName sai → 400 "tableName phải là một trong: employees, payrolls"
+GET {{baseUrl}}/audit-logs?tableName=leave_requests
+Authorization: Bearer {{adminToken}}
