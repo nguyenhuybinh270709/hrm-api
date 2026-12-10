@@ -4,3 +4,4 @@ allowBuilds:
   prisma: true
   esbuild: true
   bcrypt: true
+  '@scarf/scarf': false

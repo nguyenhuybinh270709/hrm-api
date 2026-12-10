@@ -17,5 +17,40 @@ services:
       timeout: 5s
       retries: 10
 
+  migrate:
+    profiles: ['app']
+    build:
+      context: .
+      target: migrate
+    container_name: hrm-migrate
+    environment:
+      DATABASE_URL: postgresql://hrm_user:hrm_password@postgres:5432/hrm_db?schema=public
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: 'no'
+
+  api:
+    profiles: ['app']
+    build:
+      context: .
+      target: runtime
+    container_name: hrm-api
+    restart: unless-stopped
+    environment:
+      PORT: 3000
+      DATABASE_URL: postgresql://hrm_user:hrm_password@postgres:5432/hrm_db?schema=public
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      JWT_SECRET: ${JWT_SECRET:?Hãy đặt JWT_SECRET (tối thiểu 32 ký tự) trong file .env hoặc biến môi trường}
+      JWT_ACCESS_TTL_SECONDS: ${JWT_ACCESS_TTL_SECONDS:-900}
+      REFRESH_TOKEN_TTL_DAYS: ${REFRESH_TOKEN_TTL_DAYS:-7}
+    ports:
+      - '3000:3000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
 volumes:
   hrm_pgdata:

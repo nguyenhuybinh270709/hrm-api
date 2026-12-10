@@ -8,6 +8,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Actor } from '../common/decorators/actor.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { Role } from '../common/enums/role.enum';
@@ -20,11 +21,14 @@ import { UpdateEmployeeDto } from './dto/update-employee.dto';
 import { EmployeeView } from './employee.select';
 import { EmployeesService } from './employees.service';
 
+@ApiTags('Employees')
+@ApiBearerAuth()
 @Roles(Role.HR_MANAGER, Role.ADMIN)
 @Controller('employees')
 export class EmployeesController {
   constructor(private readonly employeesService: EmployeesService) {}
 
+  @ApiOperation({ summary: 'Tạo nhân viên (HR_MANAGER, ADMIN)' })
   @Post()
   create(
     @Body() dto: CreateEmployeeDto,
@@ -33,6 +37,10 @@ export class EmployeesController {
     return this.employeesService.create(dto, actor);
   }
 
+  @ApiOperation({
+    summary:
+      'Danh sách nhân viên, có tìm kiếm và phân trang (HR_MANAGER, ADMIN)',
+  })
   @Get()
   findAll(
     @Query() query: ListEmployeesQueryDto,
@@ -40,6 +48,7 @@ export class EmployeesController {
     return this.employeesService.findAll(query);
   }
 
+  @ApiOperation({ summary: 'Cập nhật nhân viên (HR_MANAGER, ADMIN)' })
   @Patch(':id')
   update(
     @Param('id', parseIdPipe) id: number,
@@ -49,6 +58,9 @@ export class EmployeesController {
     return this.employeesService.update(id, dto, actor);
   }
 
+  @ApiOperation({
+    summary: 'Cho nhân viên nghỉ việc, chuyển TERMINATED (HR_MANAGER, ADMIN)',
+  })
   @Delete(':id')
   remove(
     @Param('id', parseIdPipe) id: number,

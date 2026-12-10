@@ -1,3 +1,4 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsNotEmpty,
   IsNumber,
@@ -9,11 +10,21 @@ import {
 } from 'class-validator';
 
 export class CreateDepartmentDto {
+  @ApiProperty({
+    description: 'Tên phòng ban (không trùng)',
+    example: 'Phòng Kỹ thuật',
+    maxLength: 100,
+  })
   @IsString()
   @IsNotEmpty({ message: 'Tên phòng ban không được để trống' })
   @MaxLength(100)
   name: string;
 
+  @ApiPropertyOptional({
+    description: 'Ngân sách của phòng ban, tối đa 2 chữ số thập phân',
+    example: 500000,
+    minimum: 0,
+  })
   @IsOptional()
   @IsNumber(
     { maxDecimalPlaces: 2 },
@@ -23,6 +34,11 @@ export class CreateDepartmentDto {
   @Max(9999999999.99)
   budget?: number;
 
+  @ApiProperty({
+    description: 'Địa điểm làm việc',
+    example: 'Hà Nội',
+    maxLength: 150,
+  })
   @IsString()
   @IsNotEmpty({ message: 'Địa điểm không được để trống' })
   @MaxLength(150)
