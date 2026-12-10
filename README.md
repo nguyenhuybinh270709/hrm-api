@@ -1,98 +1,130 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# HRM API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Hệ thống quản lý nhân sự (Human Resource Management) xây dựng bằng NestJS, PostgreSQL và Prisma: quản lý nhân viên, phòng ban, chức danh, nghỉ phép hai cấp duyệt, bảng lương tự động và nhật ký thay đổi ở tầng cơ sở dữ liệu.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Công nghệ
 
-## Description
+- NestJS 11, TypeScript strict
+- PostgreSQL 15, Prisma 7 (adapter `pg`)
+- Passport (Local, JWT), `@nestjs/jwt`, Bcrypt
+- Helmet, CORS, class-validator, class-transformer
+- Swagger (`@nestjs/swagger`)
+- Jest, Supertest
+- Docker, Docker Compose
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## Yêu cầu
 
-## Project setup
+- Node.js 22 trở lên
+- pnpm
+- Docker Desktop
 
-```bash
-$ pnpm install
-```
+## Cấu hình môi trường
 
-## Compile and run the project
+Sao chép `.env.example` thành `.env`:
 
-```bash
-# development
-$ pnpm run start
+| Biến                     | Ý nghĩa                                             | Ví dụ                                                                    |
+| ------------------------ | --------------------------------------------------- | ------------------------------------------------------------------------ |
+| `PORT`                   | Cổng chạy ứng dụng                                  | `3000`                                                                   |
+| `DATABASE_URL`           | Chuỗi kết nối PostgreSQL                            | `postgresql://hrm_user:hrm_password@localhost:5433/hrm_db?schema=public` |
+| `CORS_ORIGINS`           | Danh sách origin được phép, ngăn cách bằng dấu phẩy | `http://localhost:5173`                                                  |
+| `JWT_SECRET`             | Khóa ký JWT, tối thiểu 32 ký tự                     |                                                                          |
+| `JWT_ACCESS_TTL_SECONDS` | Thời hạn access token                               | `900`                                                                    |
+| `REFRESH_TOKEN_TTL_DAYS` | Thời hạn refresh token                              | `7`                                                                      |
 
-# watch mode
-$ pnpm run start:dev
-
-# production mode
-$ pnpm run start:prod
-```
-
-## Run tests
+## Chạy ở chế độ phát triển
 
 ```bash
-# unit tests
-$ pnpm run test
-
-# e2e tests
-$ pnpm run test:e2e
-
-# test coverage
-$ pnpm run test:cov
+pnpm install
+pnpm docker:up
+pnpm exec prisma migrate deploy
+pnpm db:seed
+pnpm start:dev
 ```
 
-## Deployment
+- Ứng dụng: `http://localhost:3000`
+- Tài liệu API (Swagger): `http://localhost:3000/api/docs`
+- Kiểm tra sức khỏe: `GET /health`
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+## Tài khoản mẫu (sau khi seed)
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+Mật khẩu chung: `Password@123`
+
+| Email               | Vai trò    |
+| ------------------- | ---------- |
+| `admin@hrm.local`   | ADMIN      |
+| `hr@hrm.local`      | HR_MANAGER |
+| `manager@hrm.local` | MANAGER    |
+| `user@hrm.local`    | USER       |
+
+Trong Swagger, gọi `POST /auth/login`, sao chép `access_token`, bấm **Authorize** rồi dán token.
+
+## Chạy toàn bộ bằng Docker
+
+```powershell
+$env:JWT_SECRET = "chuoi-ngau-nhien-it-nhat-32-ky-tu"
+pnpm docker:app
+```
+
+Lệnh này build image, khởi động PostgreSQL, chạy migration (`migrate`) rồi mới khởi động `api`. Dữ liệu mẫu chưa có sẵn trong container; chạy `pnpm db:seed` từ máy host (PostgreSQL mở ở cổng `5433`).
+
+Dừng hệ thống:
 
 ```bash
-$ pnpm install -g @nestjs/mau
-$ mau deploy
+pnpm docker:down
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+Xóa luôn dữ liệu: `docker compose --profile app down -v`.
 
-## Resources
+## Kiểm thử
 
-Check out a few resources that may come in handy when working with NestJS:
+```bash
+pnpm test
+pnpm test:e2e
+pnpm test:cov
+```
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+- `pnpm test`: unit test (Jest, mock Prisma).
+- `pnpm test:e2e`: chạy trên database riêng `hrm_test` (tự tạo và tự migrate). Cần PostgreSQL đang chạy (`pnpm docker:up`). Tên database bắt buộc kết thúc bằng `_test`.
+- `pnpm test:cov`: chạy cả hai và kiểm tra ngưỡng coverage 70%.
 
-## Support
+## Cấu trúc thư mục
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+```
+src/
+  auth/            đăng ký, đăng nhập, refresh, logout, strategy JWT/Local
+  employees/       nhân sự và /profile
+  departments/     phòng ban
+  job-titles/      chức danh
+  leave-requests/  nghỉ phép, duyệt hai cấp
+  payrolls/        tính lương tự động
+  audit-logs/      xem nhật ký thay đổi
+  common/          decorator, guard, interceptor, filter, middleware, DTO dùng chung
+  prisma/          PrismaService
+  health/          GET /health
+prisma/            schema, migration (kèm trigger audit), seed
+test/              E2E
+```
 
-## Stay in touch
+## Request lifecycle
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+```
+Middleware (Helmet, CORS, Logger)
+  → JwtAuthGuard → RolesGuard
+    → Interceptor (Logging, TransformResponse)
+      → ValidationPipe (whitelist, forbidNonWhitelisted, transform)
+        → Controller → Service → Prisma → PostgreSQL
+Lỗi ở bất kỳ tầng nào → HttpExceptionFilter
+```
 
-## License
+## Phân quyền
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+| Vai trò    | Quyền chính                                                       |
+| ---------- | ----------------------------------------------------------------- |
+| USER       | Xem hồ sơ và phiếu lương của mình, nộp đơn nghỉ phép              |
+| MANAGER    | Duyệt cấp 1 đơn nghỉ của nhân viên trực tiếp                      |
+| HR_MANAGER | CRUD nhân sự, chức danh, duyệt cấp 2, tính lương, đánh dấu đã trả |
+| ADMIN      | Toàn quyền nhân sự, quản lý phòng ban, xem audit log              |
+
+## Nhật ký thay đổi (audit)
+
+Trigger PL/pgSQL trên `employees` và `payrolls` ghi vào `audit_logs` (JSONB cũ/mới, bỏ trường `password`). Service đặt `app.current_user_id` và `app.current_ip` trong transaction để trigger biết người thực hiện.
