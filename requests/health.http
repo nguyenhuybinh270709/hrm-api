@@ -1,27 +1,15 @@
-### 1. Thành công
-GET http://localhost:3000/health
+@baseUrl = http://localhost:3000
 
-### 2. Body hợp lệ
-POST http://localhost:3000/health/echo
-Content-Type: application/json
+### 1. Kiểm tra ứng dụng và database → 200, data { status: "ok", database: "up" }
+GET {{baseUrl}}/health
 
-{ "name": "An", "age": 20 }
+### 2. Route không tồn tại → 404, body theo format lỗi thống nhất { success: false, statusCode: 404, ... }
+GET {{baseUrl}}/khong-co
 
-### 3. Body sai, thêm trường lạ
-POST http://localhost:3000/health/echo
-Content-Type: application/json
-
-{ "name": "", "age": 200, "role": "ADMIN" }
-
-### 4. Route không tồn tại
-GET http://localhost:3000/khong-co
-
-### 5. Lỗi hệ thống
-GET http://localhost:3000/health/crash
-
-### 6. Lỗi trùng dữ liệu của Prisma
-GET http://localhost:3000/health/duplicate
-
-### 7. Domain lạ
-GET http://localhost:3000/health
+### 3. Gọi từ domain không nằm trong CORS_ORIGINS → response KHÔNG có header Access-Control-Allow-Origin
+GET {{baseUrl}}/health
 Origin: http://evil.com
+
+### 4. Gọi từ domain được phép → response có Access-Control-Allow-Origin: http://localhost:5173
+GET {{baseUrl}}/health
+Origin: http://localhost:5173

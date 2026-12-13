@@ -1,65 +1,68 @@
 @baseUrl = http://localhost:3000
 
-### 1. Đăng ký (gửi lần 2 sẽ báo trùng email)
+### 1. Đăng ký → 201, role luôn là USER, không có password trong response (gửi lần 2 → 409 "Email đã được sử dụng")
 POST {{baseUrl}}/auth/register
 Content-Type: application/json
 
 { "firstName": "Lan", "lastName": "Vũ", "email": "lan@hrm.local", "password": "matkhau123" }
 
-### 2. Đăng ký có nhồi role (bị từ chối)
+### 2. Đăng ký có nhồi role → 400, errors có "property role should not exist"
 POST {{baseUrl}}/auth/register
 Content-Type: application/json
 
 { "firstName": "X", "lastName": "Y", "email": "x@hrm.local", "password": "matkhau123", "role": "ADMIN" }
 
-### 3. Đăng nhập USER
+### 3. Đăng nhập USER → 200, trả access_token và refresh_token
 # @name loginUser
 POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 { "email": "user@hrm.local", "password": "Password@123" }
 
-### 4. Không có token (401)
-GET {{baseUrl}}/health/me
+### 4. Không có token → 401 "Token không hợp lệ hoặc đã hết hạn…"
+GET {{baseUrl}}/profile
 
-### 5. Có token (200)
-GET {{baseUrl}}/health/me
+### 5. Có token → 200, hồ sơ của chính USER
+GET {{baseUrl}}/profile
 Authorization: Bearer {{loginUser.response.body.$.data.access_token}}
 
-### 6. USER vào route của HR (403)
-GET {{baseUrl}}/health/hr-only
+### 6. USER vào route của HR → 403 "Bạn không có quyền thực hiện thao tác này"
+GET {{baseUrl}}/employees
 Authorization: Bearer {{loginUser.response.body.$.data.access_token}}
 
-### 7. Đăng nhập HR_MANAGER
+### 7. Đăng nhập HR_MANAGER → 200
 # @name loginHr
 POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 { "email": "hr@hrm.local", "password": "Password@123" }
 
-### 8. HR vào route của HR (200)
-GET {{baseUrl}}/health/hr-only
+### 8. HR vào route của HR → 200, danh sách nhân viên
+GET {{baseUrl}}/employees
 Authorization: Bearer {{loginHr.response.body.$.data.access_token}}
 
-### 9. Đăng nhập ADMIN
+### 9. Đăng nhập ADMIN → 200
 # @name loginAdmin
 POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 { "email": "admin@hrm.local", "password": "Password@123" }
 
-### 10. ADMIN vào route chỉ dành cho HR_MANAGER (403)
-GET {{baseUrl}}/health/hr-strict
+### 10. ADMIN vào route chỉ dành cho HR_MANAGER → 403
+POST {{baseUrl}}/payrolls/process
+Content-Type: application/json
 Authorization: Bearer {{loginAdmin.response.body.$.data.access_token}}
 
-### 11. Làm mới token (gửi lần 2 sẽ báo 401 vì token cũ đã bị thu hồi)
+{ "payPeriodStart": "2026-11-01", "payPeriodEnd": "2026-11-30" }
+
+### 11. Làm mới token → 200, cặp token mới (gửi lần 2 → 401 vì refresh token cũ đã bị thu hồi)
 # @name refreshUser
 POST {{baseUrl}}/auth/refresh
 Content-Type: application/json
 
 { "refresh_token": "{{loginUser.response.body.$.data.refresh_token}}" }
 
-### 12. Đăng xuất bằng refresh token mới
+### 12. Đăng xuất bằng refresh token mới → 200 "Đăng xuất thành công"
 POST {{baseUrl}}/auth/logout
 Content-Type: application/json
 Authorization: Bearer {{refreshUser.response.body.$.data.access_token}}
